@@ -266,6 +266,7 @@ class Flyout(QWidget):
         self.preferences=preferences or Settings();self.cards={};self.anchor=None;self.detail_labels={};self.detail_key=None
         from history import HistoryStore
         self.history=history or HistoryStore(self.preferences.path.with_name('history.json'))
+        self.dpi_panel=None
         self.catalog_dialog=None;self.research_dialog=None;self.research_controller=None;self.learning=None;self.learning_dialog=None
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
         self.root=QVBoxLayout(self);self.root.setContentsMargins(13,12,13,10);self.root.setSpacing(8)
@@ -604,6 +605,14 @@ class Flyout(QWidget):
         if d.power_mode!='wired' and d.kind!='auxiliary':
             history_jump=QPushButton('电量历史');history_jump.setToolTip('查看近 7 天电量与电压趋势')
             history_jump.clicked.connect(lambda:self.detail.ensureWidgetVisible(self.history_chart,0,6));top.addWidget(history_jump)
+        if self.dpi_panel:
+            self.dpi_panel.shutdown()
+            self.dpi_panel=None
+        from razer_dpi import supported as dpi_supported
+        if dpi_supported(d):
+            from dpi_ui import DpiPanel
+            self.dpi_panel=DpiPanel(d,self.research_controller)
+            layout.addWidget(self.dpi_panel)
         self.detail_labels={}
         grid=QGridLayout();grid.setHorizontalSpacing(18);grid.setVerticalSpacing(7)
         for n,(k,v) in enumerate(rows):
@@ -854,6 +863,7 @@ class Flyout(QWidget):
         self.show_detail(key);self.show_at_tray(self.anchor)
 
     def close_windows(self):
+        if self.dpi_panel:self.dpi_panel.shutdown()
         if self.update_job:self.cancel_update()
         if self.catalog_dialog:self.catalog_dialog.close()
         if self.research_dialog:self.research_dialog.close()

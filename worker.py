@@ -193,6 +193,13 @@ def execute(request):
     operation=request.get('operation')
     if not EXPERIMENTAL_ENABLED and operation in ('research-sample','research-inspect'):
         raise ValueError('正式版不提供电量实验，请使用实验版')
+    if operation in ('razer-dpi-read','razer-dpi-set'):
+        from razer_dpi import access
+        if operation=='razer-dpi-set':
+            if type(request.get('index')) is not int:
+                raise ValueError('请选择有效的 DPI 档位')
+            return {'dpi':access(request.get('identity'),request['index'],request.get('expected_stages'))}
+        return {'dpi':access(request.get('identity'))}
     if operation=='inspect-device':
         from device_inspection import inspect_device
         return inspect_device(request.get('identity',''))
